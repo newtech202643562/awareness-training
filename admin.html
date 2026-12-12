@@ -42,6 +42,9 @@ main{max-width:1320px;margin:-30px auto 0;padding:0 24px 40px;position:relative;
 .pill.warn{background:#fffbeb;color:#92400e;border-color:#fde68a}
 button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:14px;transition:filter .15s,transform .15s}
 button:active{transform:translateY(1px)}
+.btn-wipe{background:#111827;color:#fff;border:2px solid #111827}
+.btn-wipe:hover{filter:brightness(1.25)}
+.btn-wipe[disabled]{opacity:.6;cursor:progress}
 .btn-ghost{background:#f1f5f9;color:var(--ink2);border:1px solid var(--line)}
 .btn-ghost:hover{background:#e8eef5}
 .btn-danger{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
@@ -115,9 +118,10 @@ footer{max-width:1320px;margin:0 auto;padding:0 24px 60px;color:var(--muted);fon
       <div class="stats">
         <span class="pill" id="connPill">جارٍ الاتصال…</span>
         <button class="btn-danger" id="btnClear" type="button">مسح الكل</button>
+        <button class="btn-wipe" id="btnWipe" type="button">حذف البيانات نهائيًا</button>
       </div>
     </div>
-    <p style="margin:12px 0 0;color:var(--muted);font-size:13px">«مسح الكل» يفرّغ الشاشة فقط، ولا يحذف أي صف من الشيت ولا أي صورة من Drive. البيانات في الشيت تبقى ملك الحساب، وتقدر تمسحها من هناك بعد الجلسة.</p>
+    <p style="margin:12px 0 0;color:var(--muted);font-size:13px">«مسح الكل» يفرّغ الشاشة فقط (البيانات تفضل في الشيت وعلى Drive). «حذف البيانات نهائيًا» بيمسح فعلاً كل صفوف الشيت ما عدا العناوين، وبيمسح كل الصور من فولدر «صور تدريب الوعي» على Drive، وبيسألك تأكيد قبل ما ينفّذ.</p>
   </section>
 
   <section class="card">
@@ -397,6 +401,24 @@ footer{max-width:1320px;margin:0 auto;padding:0 24px 60px;color:var(--muted);fon
       rows = []; seen = {}; clearedAt = Date.now();
       save(); render();
       setConn("", "تم مسح العرض من الشاشة");
+    });
+
+    $("btnWipe").addEventListener("click", function () {
+      if (!window.confirm("حذف نهائي: كل صفوف الشيت (ما عدا العناوين) وكل الصور من فولدر Drive. مفيش رجوع بعد كده. تأكيد؟")) return;
+      var btn = $("btnWipe");
+      btn.disabled = true;
+      setConn("", "جارٍ حذف البيانات نهائيًا…");
+      jsonp("action=wipe&confirm=yes", function (err, data) {
+        btn.disabled = false;
+        if (err || !data || !data.ok) {
+          setConn("bad", "فشل الحذف: " + ((data && data.error) || (err && err.message) || "خطأ غير معروف"));
+          return;
+        }
+        rows = []; seen = {}; clearedAt = Date.now(); lastTime = 0;
+        save(); render();
+        setConn("ok", "تم الحذف: " + data.rowsDeleted + " صف و" + data.imagesDeleted + " صورة. الصفوف المتبقية في الشيت: " + data.rowsLeft);
+        poll();
+      });
     });
 
     poll();
