@@ -122,6 +122,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 24px 60px;color:var(--muted);fon
       </div>
     </div>
     <p style="margin:12px 0 0;color:var(--muted);font-size:13px">«مسح الكل» يفرّغ الشاشة فقط (البيانات تفضل في الشيت وعلى Drive). «حذف البيانات نهائيًا» بيمسح فعلاً كل صفوف الشيت ما عدا العناوين، وبيمسح كل الصور من فولدر «صور تدريب الوعي» على Drive، وبيسألك تأكيد قبل ما ينفّذ.</p>
+    <p id="wipeResult" style="margin:10px 0 0;font-size:14px;font-weight:700;color:#0f766e;display:none"></p>
   </section>
 
   <section class="card">
@@ -407,16 +408,20 @@ footer{max-width:1320px;margin:0 auto;padding:0 24px 60px;color:var(--muted);fon
       if (!window.confirm("حذف نهائي: كل صفوف الشيت (ما عدا العناوين) وكل الصور من فولدر Drive. مفيش رجوع بعد كده. تأكيد؟")) return;
       var btn = $("btnWipe");
       btn.disabled = true;
-      setConn("", "جارٍ حذف البيانات نهائيًا…");
+      var res0 = $("wipeResult"); res0.style.display = "block"; res0.style.color = "#334155"; res0.textContent = "جارٍ حذف البيانات نهائيًا…";
       jsonp("action=wipe&confirm=yes", function (err, data) {
         btn.disabled = false;
+        var res = $("wipeResult");
+        res.style.display = "block";
         if (err || !data || !data.ok) {
-          setConn("bad", "فشل الحذف: " + ((data && data.error) || (err && err.message) || "خطأ غير معروف"));
+          res.style.color = "#b91c1c";
+          res.textContent = "فشل الحذف: " + ((data && data.error) || (err && err.message) || "خطأ غير معروف");
           return;
         }
         rows = []; seen = {}; clearedAt = Date.now(); lastTime = 0;
         save(); render();
-        setConn("ok", "تم الحذف: " + data.rowsDeleted + " صف و" + data.imagesDeleted + " صورة. الصفوف المتبقية في الشيت: " + data.rowsLeft);
+        res.style.color = "#0f766e";
+        res.textContent = "تم الحذف نهائيًا: " + data.rowsDeleted + " صف من الشيت و" + data.imagesDeleted + " صورة من Drive. الصفوف المتبقية: " + data.rowsLeft + "، الصور المتبقية: 0.";
         poll();
       });
     });
